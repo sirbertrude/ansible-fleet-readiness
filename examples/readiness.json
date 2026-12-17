@@ -1,0 +1,8 @@
+{
+  "app-01": {"status": "READY", "reasons": [], "mode": "demo", "minimum_free_mib": 2048, "free_mib": 8192, "reboot_pending": false},
+  "app-02": {"status": "HOLD", "reasons": ["low_disk"], "mode": "demo", "minimum_free_mib": 2048, "free_mib": 2047, "reboot_pending": false},
+  "app-03": {"status": "HOLD", "reasons": ["reboot_pending"], "mode": "demo", "minimum_free_mib": 2048, "free_mib": 2048, "reboot_pending": true},
+  "app-04": {"status": "HOLD", "reasons": ["missing_reboot_status"], "mode": "demo", "minimum_free_mib": 2048, "free_mib": 2048, "reboot_pending": null},
+  "app-05": {"status": "READY", "reasons": [], "mode": "demo", "minimum_free_mib": 2048, "free_mib": 2048, "reboot_pending": false},
+  "app-06": {"status": "HOLD", "reasons": ["low_disk", "reboot_pending"], "mode": "demo", "minimum_free_mib": 2048, "free_mib": 100, "reboot_pending": true}
+}

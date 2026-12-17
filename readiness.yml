@@ -1,0 +1,39 @@
+---
+- name: Review maintenance prerequisites
+  hosts: managed:!control
+  gather_facts: false
+  become: false
+  roles:
+    - readiness
+
+- name: Build one report on the controller
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    targets: "{{ groups.get('managed', []) | difference(groups.get('control', [])) | sort }}"
+    report_path: "{{ playbook_dir }}/reports"
+  tasks:
+    - name: Require at least one in-scope machine
+      ansible.builtin.assert:
+        that: targets | length > 0
+
+    - name: Create a private report directory
+      ansible.builtin.file:
+        path: "{{ report_path }}"
+        state: directory
+        mode: '0700'
+      when: not ansible_check_mode
+
+    - name: Save the latest results on the controller
+      ansible.builtin.template:
+        src: report.json.j2
+        dest: "{{ report_path }}/readiness.json"
+        mode: '0600'
+      when: not ansible_check_mode
+
+    - name: Show a preview without saving it
+      ansible.builtin.debug:
+        msg: "{{ lookup('ansible.builtin.template', 'report.json.j2') }}"
+      when: ansible_check_mode

@@ -1,0 +1,5 @@
+{
+{% for name in targets %}
+  {{ name | to_json }}: {{ hostvars[name].assessment | default({'status': 'HOLD', 'reasons': ['no_assessment']}) | to_json }}{{ ',' if not loop.last else '' }}
+{% endfor %}
+}

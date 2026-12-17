@@ -1,0 +1,33 @@
+---
+all:
+  vars:
+    ansible_connection: local
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    demo_mode: true
+  children:
+    managed:
+      children:
+        dual_membership: {}
+      hosts:
+        app-01:
+          sample: {free_mib: 8192, reboot_pending: false}
+        app-02:
+          sample: {free_mib: 2047, reboot_pending: false}
+        app-03:
+          sample: {free_mib: 2048, reboot_pending: true}
+        app-04:
+          sample: {free_mib: 2048}
+        app-05:
+          sample: {free_mib: 2048, reboot_pending: false}
+        app-06:
+          sample: {free_mib: 100, reboot_pending: true}
+    control:
+      hosts:
+        admin-01:
+          sample: {free_mib: 9999, reboot_pending: false}
+      children:
+        dual_membership: {}
+    dual_membership:
+      hosts:
+        app-07:
+          sample: {free_mib: 9999, reboot_pending: false}

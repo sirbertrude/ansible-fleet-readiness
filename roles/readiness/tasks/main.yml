@@ -1,0 +1,76 @@
+---
+- name: Validate policy and mode
+  ansible.builtin.assert:
+    that:
+      - minimum_free_mib is integer and minimum_free_mib > 0
+      - demo_mode is boolean
+
+- name: Read synthetic inputs
+  ansible.builtin.set_fact:
+    observation: "{{ sample | default({}) }}"
+  when: demo_mode
+
+- name: Collect current readings on Debian or Ubuntu
+  when: not demo_mode
+  block:
+    - name: Identify the distribution
+      ansible.builtin.setup:
+        gather_subset: ['!all', '!min', distribution]
+        filter: ansible_distribution
+      register: platform_info
+
+    - name: Limit interpretation of the reboot marker to supported systems
+      ansible.builtin.assert:
+        that: platform_info.ansible_facts.ansible_distribution in ['Debian', 'Ubuntu']
+
+    - name: Measure available root filesystem space in KiB
+      ansible.builtin.command:
+        argv: [df, -Pk, /]
+      environment:
+        LC_ALL: C
+      register: disk
+      changed_when: false
+      check_mode: false
+
+    - name: Reject unexpected output
+      ansible.builtin.assert:
+        that:
+          - disk.stdout_lines | length == 2
+          - disk.stdout_lines[1].split()[-1] == '/'
+          - disk.stdout_lines[1].split()[-3] is match('^[0-9]+$')
+
+    - name: Check the reboot notification file
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+        get_checksum: false
+        get_mime: false
+        get_attributes: false
+      register: marker
+
+    - name: Normalize readings
+      ansible.builtin.set_fact:
+        observation:
+          free_mib: "{{ (disk.stdout_lines[1].split()[-3] | int) // 1024 }}"
+          reboot_pending: "{{ marker.stat.exists }}"
+  rescue:
+    - name: Hold unsupported or unreadable machines for review
+      ansible.builtin.set_fact:
+        observation: {}
+
+- name: Collect every reason to pause
+  ansible.builtin.set_fact:
+    reasons: >-
+      {{ (['missing_disk'] if observation.free_mib is undefined or observation.free_mib is not integer or observation.free_mib < 0
+          else ['low_disk'] if observation.free_mib < minimum_free_mib else [])
+         + (['missing_reboot_status'] if observation.reboot_pending is undefined or observation.reboot_pending is not boolean
+          else ['reboot_pending'] if observation.reboot_pending else []) }}
+
+- name: Publish a per-host decision in memory
+  ansible.builtin.set_fact:
+    assessment:
+      status: "{{ 'HOLD' if reasons else 'READY' }}"
+      reasons: "{{ reasons }}"
+      mode: "{{ 'demo' if demo_mode else 'observed' }}"
+      minimum_free_mib: "{{ minimum_free_mib }}"
+      free_mib: "{{ observation.free_mib | default(none) }}"
+      reboot_pending: "{{ observation.reboot_pending | default(none) }}"

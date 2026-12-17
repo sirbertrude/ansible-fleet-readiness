@@ -1,0 +1,7 @@
+.venv/
+*.retry
+*.log
+__pycache__/
+reports/
+private/
+.env
